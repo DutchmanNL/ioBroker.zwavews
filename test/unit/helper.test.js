@@ -275,3 +275,48 @@ describe('Helper.parse – primitive values', () => {
         assert.strictEqual(options.write, true, 'options.write should not be changed');
     });
 });
+
+// ─── createNode: stateless values (button key presses) ──────────────────────
+describe('Helper.createNode stateless values', () => {
+    const node = {
+        nodeId: 143,
+        name: 'Button',
+        values: [
+            {
+                commandClass: 91, commandClassName: 'Central Scene', endpoint: 0,
+                property: 'scene', propertyName: 'scene', propertyKey: '001', propertyKeyName: '001',
+                metadata: {
+                    type: 'number', readable: true, writeable: false, label: 'Scene 001', stateful: false,
+                    states: { 0: 'KeyPressed', 1: 'KeyReleased', 2: 'KeyHeldDown', 3: 'KeyPressed2x' },
+                },
+            },
+            {
+                commandClass: 37, commandClassName: 'Binary Switch', endpoint: 0,
+                property: 'currentValue', propertyName: 'currentValue', value: true,
+                metadata: { type: 'boolean', readable: true, writeable: false, label: 'Current value' },
+            },
+        ],
+    };
+
+    it('creates the key press object but writes no value on (re)connect, so no press is faked', async () => {
+        const adapter = createMockAdapter();
+        adapter.name = 'zwavews';
+        adapter.instance = 0;
+        adapter.extendObjectAsync = async (id, obj) => { adapter.createdObjects[id] = { ...(adapter.createdObjects[id] || {}), ...obj }; };
+        const helper = new Helper(adapter, {});
+        await helper.createNode(143, node);
+        const scene = Object.keys(adapter.createdObjects).filter((id) => /Central_Scene\.scene/.test(id));
+        assert.strictEqual(scene.length, 1, `one scene object, got ${JSON.stringify(Object.keys(adapter.createdObjects))}`);
+        assert.strictEqual(adapter.states[scene[0]], undefined, 'no value written for the stateless key press');
+        const sw = Object.keys(adapter.states).filter((id) => /Binary_Switch\.currentValue/.test(id));
+        assert.strictEqual(sw.length, 1, 'the stateful switch value is still written');
+        assert.strictEqual(adapter.states[sw[0]].val, true);
+    });
+
+    it('a key press notification still writes the value (positive control)', async () => {
+        const adapter = createMockAdapter();
+        const helper = new Helper(adapter, {});
+        await helper.changeState('nodeID_143.Central_Scene.scene.001', 0, true);
+        assert.deepStrictEqual(adapter.states['nodeID_143.Central_Scene.scene.001'], { val: 0, ack: true });
+    });
+});

@@ -44,6 +44,7 @@ Activate WS Server Settings in `zwave-js-ui` we use the Home Assistant Settings 
 ### **WORK IN PROGRESS**
 * (DutchmanNL) add inclusion of new devices: switch `info.inclusion` (open for 240 seconds, closes itself), countdown `info.inclusion_timeout`, messages `info.inclusion_message` (opened, closed, security classes, PIN, device joined, interview), S2 PIN via `info.inclusion_pin`
 * (DutchmanNL) fix "node added", "grant security classes" and "validate dsk and enter pin" events (read the fields Z-Wave JS sends); create `info.inclusion_status` and `info.exclusion_status`
+* (DutchmanNL) fix: a reconnect to Z-Wave JS no longer fakes key presses: stateless values (Central Scene keys, metadata `stateful: false`) are created but not written with the fallback 0 (= KeyPressed); only a value notification writes them
 
 ### 1.2.0 (2026-11-15)
 * (arteck) fix https://github.com/arteck/ioBroker.zwavews/issues/123
